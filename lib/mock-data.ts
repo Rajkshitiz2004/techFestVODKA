@@ -1,0 +1,457 @@
+import type { WorldState, Patient, SystemAlert, AgentDecision, NotificationPayload } from './types';
+
+export const mockWorldState: WorldState = {
+  icu_occupancy_percent: 87,
+  waiting_room_count: 14,
+  available_nurses: 6,
+  current_shift_load: 'high',
+};
+
+export const mockPatients: Patient[] = [
+  {
+    patient_id: 'PT-001',
+    name: 'John Mitchell',
+    age: 67,
+    chief_complaint: 'Chest pain, shortness of breath',
+    arrival_time: '2026-01-31T08:45:00Z',
+    current_location: 'ed_bed',
+    acuity_level: 2,
+    risk_score: 78,
+    trend: 'deteriorating',
+    flags: ['Elevated troponin', 'History of MI', 'Tachycardia'],
+    recent_events: [
+      {
+        timestamp: '2026-01-31T10:15:00Z',
+        type: 'vitals',
+        data: {
+          heart_rate: 112,
+          blood_pressure_systolic: 158,
+          blood_pressure_diastolic: 92,
+          respiratory_rate: 24,
+          oxygen_saturation: 91,
+          temperature: 37.2,
+        },
+      },
+      {
+        timestamp: '2026-01-31T10:00:00Z',
+        type: 'lab_result',
+        data: {
+          test_name: 'Troponin I',
+          value: 0.45,
+          unit: 'ng/mL',
+          reference_range: '< 0.04',
+          is_critical: true,
+        },
+      },
+    ],
+  },
+  {
+    patient_id: 'PT-002',
+    name: 'Sarah Chen',
+    age: 45,
+    chief_complaint: 'Severe abdominal pain',
+    arrival_time: '2026-01-31T09:20:00Z',
+    current_location: 'ed_bed',
+    acuity_level: 2,
+    risk_score: 65,
+    trend: 'stable',
+    flags: ['NPO status', 'Pending CT'],
+    recent_events: [
+      {
+        timestamp: '2026-01-31T10:10:00Z',
+        type: 'vitals',
+        data: {
+          heart_rate: 88,
+          blood_pressure_systolic: 132,
+          blood_pressure_diastolic: 84,
+          respiratory_rate: 18,
+          oxygen_saturation: 97,
+          temperature: 37.8,
+        },
+      },
+    ],
+  },
+  {
+    patient_id: 'PT-003',
+    name: 'Robert Williams',
+    age: 72,
+    chief_complaint: 'Altered mental status',
+    arrival_time: '2026-01-31T07:30:00Z',
+    current_location: 'observation',
+    acuity_level: 2,
+    risk_score: 71,
+    trend: 'improving',
+    flags: ['Diabetic', 'UTI confirmed', 'Glucose normalizing'],
+    recent_events: [
+      {
+        timestamp: '2026-01-31T10:05:00Z',
+        type: 'vitals',
+        data: {
+          heart_rate: 82,
+          blood_pressure_systolic: 140,
+          blood_pressure_diastolic: 78,
+          respiratory_rate: 16,
+          oxygen_saturation: 96,
+          temperature: 37.4,
+          gcs_score: 14,
+        },
+      },
+    ],
+  },
+  {
+    patient_id: 'PT-004',
+    name: 'Maria Garcia',
+    age: 58,
+    chief_complaint: 'Respiratory distress',
+    arrival_time: '2026-01-31T10:00:00Z',
+    current_location: 'ed_bed',
+    acuity_level: 1,
+    risk_score: 85,
+    trend: 'deteriorating',
+    flags: ['COPD exacerbation', 'Hypoxic', 'BiPAP initiated'],
+    recent_events: [
+      {
+        timestamp: '2026-01-31T10:20:00Z',
+        type: 'vitals',
+        data: {
+          heart_rate: 108,
+          blood_pressure_systolic: 145,
+          blood_pressure_diastolic: 88,
+          respiratory_rate: 28,
+          oxygen_saturation: 88,
+          temperature: 37.6,
+        },
+      },
+      {
+        timestamp: '2026-01-31T10:15:00Z',
+        type: 'intervention',
+        data: {
+          intervention: 'BiPAP initiated',
+          settings: 'IPAP 12, EPAP 5',
+        },
+      },
+    ],
+  },
+  {
+    patient_id: 'PT-005',
+    name: 'James Thompson',
+    age: 34,
+    chief_complaint: 'Laceration - industrial accident',
+    arrival_time: '2026-01-31T09:45:00Z',
+    current_location: 'ed_bed',
+    acuity_level: 3,
+    risk_score: 32,
+    trend: 'stable',
+    flags: ['Awaiting sutures', 'Tetanus updated'],
+    recent_events: [
+      {
+        timestamp: '2026-01-31T10:00:00Z',
+        type: 'vitals',
+        data: {
+          heart_rate: 76,
+          blood_pressure_systolic: 122,
+          blood_pressure_diastolic: 78,
+          respiratory_rate: 14,
+          oxygen_saturation: 99,
+          temperature: 36.8,
+        },
+      },
+    ],
+  },
+  {
+    patient_id: 'PT-006',
+    name: 'Emily Davis',
+    age: 28,
+    chief_complaint: 'Migraine with aura',
+    arrival_time: '2026-01-31T08:15:00Z',
+    current_location: 'observation',
+    acuity_level: 4,
+    risk_score: 18,
+    trend: 'improving',
+    flags: ['Medication administered', 'Near discharge'],
+    recent_events: [
+      {
+        timestamp: '2026-01-31T09:45:00Z',
+        type: 'assessment',
+        data: {
+          pain_score: 3,
+          previous_pain_score: 8,
+          response_to_treatment: 'Good',
+        },
+      },
+    ],
+  },
+];
+
+export const mockAlerts: SystemAlert[] = [
+  {
+    id: 'ALT-001',
+    timestamp: '2026-01-31T10:22:00Z',
+    severity: 'critical',
+    title: 'Critical Deterioration Detected',
+    message: 'PT-004 (Maria Garcia): SpO2 dropped to 88% despite BiPAP. Recommend immediate ICU escalation.',
+    patient_id: 'PT-004',
+    acknowledged: false,
+  },
+  {
+    id: 'ALT-002',
+    timestamp: '2026-01-31T10:18:00Z',
+    severity: 'warning',
+    title: 'Elevated Cardiac Markers',
+    message: 'PT-001 (John Mitchell): Serial troponin trending upward. Consider cardiology consult.',
+    patient_id: 'PT-001',
+    acknowledged: false,
+  },
+  {
+    id: 'ALT-003',
+    timestamp: '2026-01-31T10:05:00Z',
+    severity: 'info',
+    title: 'ICU Capacity Warning',
+    message: 'ICU occupancy at 87%. Only 2 beds available. Consider discharge planning for stable patients.',
+    acknowledged: true,
+  },
+  {
+    id: 'ALT-004',
+    timestamp: '2026-01-31T09:50:00Z',
+    severity: 'info',
+    title: 'Shift Load Update',
+    message: 'Current shift load has transitioned from MEDIUM to HIGH. 14 patients in waiting room.',
+    acknowledged: true,
+  },
+];
+
+export const mockDecisions: AgentDecision[] = [
+  {
+    patient_id: 'PT-004',
+    timestamp: '2026-01-31T10:22:00Z',
+    recommended_action: 'escalate_to_icu',
+    urgency: 'immediate',
+    confidence: 0.92,
+    reasoning: [
+      'SpO2 88% despite BiPAP support indicates treatment failure',
+      'Respiratory rate 28/min showing persistent distress',
+      'COPD with acute exacerbation at high risk for intubation',
+      'Current ED resources insufficient for close monitoring needed',
+    ],
+    key_factors: [
+      'Hypoxia refractory to non-invasive ventilation',
+      'Deteriorating trend over past 30 minutes',
+      'High risk of respiratory failure',
+    ],
+    clinical_red_team: {
+      skeptical_counterpoint: 'BiPAP was only initiated 7 minutes ago. Standard practice allows 30-60 min trial before declaring failure. BP is stable and patient is alert.',
+      defense_rebuttal: 'SpO2 88% is a Hard Safety Backstop violation. The downward trajectory (92% -> 88% in 20 min) indicates accelerating deterioration. Waiting for full BiPAP trial risks respiratory arrest in a patient who may be difficult to intubate.',
+    },
+    alternatives: [
+      {
+        action: 'reassess_in_30',
+        reasoning: 'If BiPAP settings are optimized and patient stabilizes, may avoid ICU transfer',
+      },
+    ],
+    requires_clinician_approval: true,
+  },
+  {
+    patient_id: 'PT-001',
+    timestamp: '2026-01-31T10:18:00Z',
+    recommended_action: 'request_consult',
+    urgency: 'soon',
+    confidence: 0.85,
+    reasoning: [
+      'Troponin I elevated at 0.45 ng/mL (>10x upper limit)',
+      'History of previous MI increases risk profile',
+      'Tachycardia and elevated BP suggest cardiac stress',
+      'Chest pain presentation with positive biomarkers warrants cardiology input',
+    ],
+    key_factors: [
+      'Elevated troponin with upward trend',
+      'Prior cardiac history',
+      'Symptomatic presentation',
+    ],
+    clinical_red_team: {
+      skeptical_counterpoint: 'Patient is hemodynamically stable with no ECG changes. Could observe with serial troponins and avoid overtaxing cardiology resources during high census.',
+      defense_rebuttal: 'Troponin 0.45 is >10x ULN with prior MI history. Type 1 MI cannot be ruled out without cardiology evaluation. Delay in cath lab activation for true NSTEMI increases mortality. Resource optimization does not justify risk.',
+    },
+    alternatives: [
+      {
+        action: 'continue_observation',
+        reasoning: 'Continue serial troponins and monitor for symptom changes if cardiology unavailable',
+      },
+    ],
+    requires_clinician_approval: true,
+  },
+  {
+    patient_id: 'PT-003',
+    timestamp: '2026-01-31T10:10:00Z',
+    recommended_action: 'continue_observation',
+    urgency: 'routine',
+    confidence: 0.78,
+    reasoning: [
+      'Mental status improving with GCS now 14',
+      'Glucose levels normalizing with treatment',
+      'UTI identified and antibiotics initiated',
+      'Trend is positive but still requires monitoring',
+    ],
+    key_factors: [
+      'Improving clinical trajectory',
+      'Underlying cause identified and being treated',
+      'Still requires observation for elderly patient',
+    ],
+    clinical_red_team: {
+      skeptical_counterpoint: 'Patient is 72 with AMS. Could have underlying stroke, meningitis, or sepsis masquerading as simple UTI. Should escalate for CT head and lumbar puncture.',
+      defense_rebuttal: 'GCS improved from 12 to 14 correlating with glucose correction (was 45 -> now 120). Fever is low-grade, no meningeal signs, no focal deficits. UTI is confirmed with positive UA. Trajectory clearly improving with treatment of identified cause.',
+    },
+    alternatives: [
+      {
+        action: 'reassess_in_60',
+        reasoning: 'If continued improvement, may be suitable for floor admission within 2-4 hours',
+      },
+    ],
+    requires_clinician_approval: false,
+  },
+  {
+    patient_id: 'PT-006',
+    timestamp: '2026-01-31T10:00:00Z',
+    recommended_action: 'discharge_ready',
+    urgency: 'routine',
+    confidence: 0.88,
+    reasoning: [
+      'Pain score reduced from 8 to 3 after treatment',
+      'Vital signs stable throughout stay',
+      'No neurological deficits identified',
+      'Good response to standard migraine protocol',
+    ],
+    key_factors: [
+      'Significant symptom improvement',
+      'Low risk profile',
+      'No red flags on assessment',
+    ],
+    clinical_red_team: {
+      skeptical_counterpoint: 'Migraine with aura in a 28yo female could represent SAH, CVT, or AVM. Should obtain CT head before discharge to rule out catastrophic cause.',
+      defense_rebuttal: 'Patient has documented migraine history with identical presentation pattern. No thunderclap onset, no worst-headache-of-life, no neck stiffness, no fever, no focal deficits. Pain resolved with typical migraine treatment. Ottawa SAH Rule negative.',
+    },
+    alternatives: [
+      {
+        action: 'reassess_in_30',
+        reasoning: 'Brief observation if patient prefers additional monitoring before discharge',
+      },
+    ],
+    requires_clinician_approval: false,
+  },
+];
+
+// SBAR-Lite Notification Format: [ALERT LEVEL] Context -> Action.
+// Role Routing: ESCALATE->RRT_LEAD/CHARGE_NURSE, OBSERVE->BEDSIDE_NURSE, DELAY/CAPACITY->BED_MANAGER
+export const mockNotifications: NotificationPayload[] = [
+  // ESCALATE action -> RRT_LEAD (respiratory failure)
+  {
+    id: 'NOT-001',
+    patient_id: 'PT-004',
+    decision_id: 'DEC-001',
+    recipient_role: 'RRT_LEAD',
+    urgency_flag: 'STAT',
+    channel: 'PAGER_TEXT',
+    suggested_message: '[STAT] SpO2 88% refractory to BiPAP. Resp failure imminent -> RRT to bedside now.',
+    timestamp: '2026-01-31T10:22:30Z',
+    sent: true,
+    acknowledged_by: undefined,
+    acknowledged_at: undefined,
+  },
+  // ESCALATE action -> CHARGE_NURSE (escalation coordination)
+  {
+    id: 'NOT-002',
+    patient_id: 'PT-004',
+    decision_id: 'DEC-001',
+    recipient_role: 'CHARGE_NURSE',
+    urgency_flag: 'STAT',
+    channel: 'HUD_ALERT',
+    suggested_message: '[STAT] PT-004 failing BiPAP, ICU transfer required -> Coordinate immediate bed move.',
+    timestamp: '2026-01-31T10:22:32Z',
+    sent: true,
+    acknowledged_by: undefined,
+    acknowledged_at: undefined,
+  },
+  // CAPACITY action -> BED_MANAGER (ICU bed allocation)
+  {
+    id: 'NOT-003',
+    patient_id: 'PT-004',
+    decision_id: 'DEC-001',
+    recipient_role: 'BED_MANAGER',
+    urgency_flag: 'STAT',
+    channel: 'HUD_ALERT',
+    suggested_message: '[STAT] ICU bed needed for resp failure PT-004 -> Prioritize allocation, ETA 10 min.',
+    timestamp: '2026-01-31T10:22:35Z',
+    sent: true,
+    acknowledged_by: 'J. Rodriguez',
+    acknowledged_at: '2026-01-31T10:23:15Z',
+  },
+  // ESCALATE action -> CHARGE_NURSE (cardiac workup)
+  {
+    id: 'NOT-004',
+    patient_id: 'PT-001',
+    decision_id: 'DEC-002',
+    recipient_role: 'CHARGE_NURSE',
+    urgency_flag: 'ASAP',
+    channel: 'HUD_ALERT',
+    suggested_message: '[URGENT] Troponin 0.45 trending up, tachycardic -> Cardiology consult required.',
+    timestamp: '2026-01-31T10:18:30Z',
+    sent: true,
+    acknowledged_by: undefined,
+    acknowledged_at: undefined,
+  },
+  // OBSERVE action -> BEDSIDE_NURSE (cardiac monitoring)
+  {
+    id: 'NOT-005',
+    patient_id: 'PT-001',
+    decision_id: 'DEC-002',
+    recipient_role: 'BEDSIDE_NURSE',
+    urgency_flag: 'ASAP',
+    channel: 'EMR_NOTE',
+    suggested_message: '[URGENT] Positive troponin, prior MI history -> Continuous tele, serial enzymes q4h.',
+    timestamp: '2026-01-31T10:18:35Z',
+    sent: true,
+    acknowledged_by: 'K. Patel RN',
+    acknowledged_at: '2026-01-31T10:19:45Z',
+  },
+  // OBSERVE action -> BEDSIDE_NURSE (AMS monitoring)
+  {
+    id: 'NOT-006',
+    patient_id: 'PT-003',
+    decision_id: 'DEC-003',
+    recipient_role: 'BEDSIDE_NURSE',
+    urgency_flag: 'ROUTINE',
+    channel: 'EMR_NOTE',
+    suggested_message: '[INFO] AMS improving, GCS 14, glucose normalizing -> Reassess neuro q60 min.',
+    timestamp: '2026-01-31T10:11:00Z',
+    sent: true,
+    acknowledged_by: 'S. Lee RN',
+    acknowledged_at: '2026-01-31T10:12:20Z',
+  },
+  // OBSERVE action -> BEDSIDE_NURSE (discharge prep)
+  {
+    id: 'NOT-007',
+    patient_id: 'PT-006',
+    decision_id: 'DEC-004',
+    recipient_role: 'BEDSIDE_NURSE',
+    urgency_flag: 'ROUTINE',
+    channel: 'EMR_NOTE',
+    suggested_message: '[INFO] Migraine resolved, pain 3/10, vitals stable -> Initiate DC checklist.',
+    timestamp: '2026-01-31T10:01:00Z',
+    sent: true,
+    acknowledged_by: 'M. Thompson RN',
+    acknowledged_at: '2026-01-31T10:05:30Z',
+  },
+  // DELAY/CAPACITY action -> BED_MANAGER (capacity block)
+  {
+    id: 'NOT-008',
+    patient_id: 'PT-002',
+    decision_id: 'DEC-005',
+    recipient_role: 'BED_MANAGER',
+    urgency_flag: 'ASAP',
+    channel: 'HUD_ALERT',
+    suggested_message: '[HOLD] PT-002 CT pending, surgical consult likely -> Reserve OR slot if acute abdomen.',
+    timestamp: '2026-01-31T10:25:00Z',
+    sent: true,
+    acknowledged_by: undefined,
+    acknowledged_at: undefined,
+  },
+];
